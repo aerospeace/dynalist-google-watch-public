@@ -99,19 +99,20 @@ the workflow run, including when a check fails. The workflow can also be run man
 only perform checks. Wear instrumentation tests still require a connected device or emulator and
 are not run by this workflow.
 
-After those checks succeed on a push to `main`, the workflow builds non-debuggable release APKs,
+When a version tag such as `v2.1.0` is pushed and those checks succeed, the workflow builds non-debuggable release APKs,
 verifies their package, version, device target and matching signatures, and creates a GitHub Release
-tagged `build-<run number>-<attempt>` with these assets:
+for that tag with these assets:
 
 - `dynalist-phone.apk`
 - `dynalist-wear.apk`
 
-Both use version code `100000 + GITHUB_RUN_NUMBER` and version name `2.0.<run number>`.
+Both use version code `100000 + GITHUB_RUN_NUMBER` and the tag's version name.
 Before enabling releases, verify that this version code exceeds every previously distributed or
 installed version code. If not, increase the fixed offset in the workflow before the first release
 and never decrease it. A rerun has the same version code; start a new workflow run for an update.
-The workflow assumes `main` is the release branch and refuses to publish an outdated `main`
-commit. Only the publish job has write permission.
+The workflow assumes `main` is the release branch and refuses to publish a tag that is not on
+`main`. Only the publish job can write repository contents. The workflow keeps only the latest APK
+artifact, for 7 days; GitHub Releases are not affected.
 
 ### Configure release signing
 
@@ -126,8 +127,8 @@ and securely. The GitHub secret is not a recoverable backup.
 2. In the intended GitHub repository's Actions secrets, add `APK_KEYSTORE_BASE64` containing the
    base64-encoded keystore and `APK_STORE_PASSWORD` containing its password. Add the repository
    variable `ANDROID_SIGNING_KEY_ALIAS` with the alias of that same key.
-3. Confirm the repository's Actions settings permit GitHub Actions to create releases. Push to
-   `main` and verify the checks, release and both APKs before installing them.
+3. Confirm the repository's Actions settings permit GitHub Actions to create releases. Push a
+   version tag and verify the checks, release and both APKs before installing them.
 
 For example, after explicitly selecting the trusted repository and setting `KEYSTORE` to its
 keystore path, the GitHub CLI can upload the key without printing it:
